@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulado — Análise Criminal Aplicada (CFP/PMPR)</title>
+<style>
+  :root{
+    --azul:#0b3d63;
+    --azul-claro:#12507f;
+    --cinza:#f4f6f8;
+    --borda:#d8dee6;
+    --ok:#1e7d43;
+    --ok-bg:#e6f5ec;
+    --erro:#b3261e;
+    --erro-bg:#fdecea;
+    --aviso:#8a6d00;
+    --aviso-bg:#fff8e1;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--cinza);
+    color:#1c2430;
+    line-height:1.55;
+    padding:24px 12px 80px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+  header{
+    background:linear-gradient(135deg,var(--azul),var(--azul-claro));
+    color:#fff;
+    padding:26px 24px;
+    border-radius:14px;
+    box-shadow:0 6px 18px rgba(11,61,99,.25);
+    margin-bottom:20px;
+  }
+  header h1{margin:0 0 6px;font-size:1.4rem;letter-spacing:.3px;}
+  header p{margin:0;font-size:.92rem;opacity:.9;}
+  .card{
+    background:#fff;
+    border:1px solid var(--borda);
+    border-radius:12px;
+    padding:18px 20px;
+    margin-bottom:16px;
+    box-shadow:0 2px 6px rgba(16,32,48,.05);
+    transition:.2s;
+  }
+  .card.acertou{border-left:6px solid var(--ok);}
+  .card.errou{border-left:6px solid var(--erro);}
+  .card.branco{border-left:6px solid var(--aviso);}
+  .enunciado{
+    font-weight:600;
+    margin:0 0 14px;
+    font-size:1rem;
+  }
+  .num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;
+    background:var(--azul);color:#fff;font-size:.8rem;
+    margin-right:8px;vertical-align:middle;
+  }
+  .opcoes{display:flex;flex-direction:column;gap:8px;}
+  .opcao{
+    display:flex;align-items:flex-start;gap:10px;
+    padding:10px 12px;
+    border:1px solid var(--borda);
+    border-radius:9px;
+    cursor:pointer;
+    background:#fbfcfd;
+    transition:.15s;
+    font-size:.94rem;
+  }
+  .opcao:hover{background:#eef4fa;border-color:#b9c9d8;}
+  .opcao input{margin-top:3px;accent-color:var(--azul);cursor:pointer;flex:0 0 auto;}
+  .letra{
+    font-weight:700;color:var(--azul);
+    flex:0 0 auto;
+  }
+  .opcao.correta{background:var(--ok-bg);border-color:var(--ok);}
+  .opcao.correta .letra{color:var(--ok);}
+  .opcao.errada{background:var(--erro-bg);border-color:var(--erro);}
+  .opcao.errada .letra{color:var(--erro);}
+  .feedback{
+    margin-top:12px;font-size:.9rem;padding:10px 12px;border-radius:8px;display:none;
+  }
+  .feedback.show{display:block;}
+  .feedback.ok{background:var(--ok-bg);color:#14532d;border-left:4px solid var(--ok);}
+  .feedback.erro{background:var(--erro-bg);color:#7a1710;border-left:4px solid var(--erro);}
+  .feedback.branco{background:var(--aviso-bg);color:#5c4a00;border-left:4px solid var(--aviso);}
+  .barra{
+    position:fixed;bottom:0;left:0;right:0;
+    background:#fff;border-top:1px solid var(--borda);
+    padding:12px;display:flex;justify-content:center;gap:12px;
+    box-shadow:0 -3px 12px rgba(16,32,48,.08);z-index:10;
+  }
+  button{
+    font-family:inherit;font-size:.95rem;font-weight:600;
+    padding:11px 26px;border-radius:9px;border:none;cursor:pointer;
+    transition:.15s;
+  }
+  #enviar{background:var(--azul);color:#fff;}
+  #enviar:hover{background:var(--azul-claro);}
+  #refazer{background:#e6ebf1;color:var(--azul);}
+  #refazer:hover{background:#d5dee8;}
+  button:disabled{opacity:.5;cursor:not-allowed;}
+  #resultado{
+    display:none;background:#fff;border:1px solid var(--borda);
+    border-radius:12px;padding:22px;text-align:center;
+    margin-bottom:20px;box-shadow:0 2px 6px rgba(16,32,48,.05);
+  }
+  #resultado.show{display:block;}
+  #resultado .nota{font-size:2.6rem;font-weight:800;color:var(--azul);line-height:1;}
+  #resultado .pct{font-size:1rem;color:#5a6b7d;margin-top:6px;}
+  #resultado .msg{margin-top:12px;font-weight:600;}
+  .progresso{
+    height:12px;background:#e6ebf1;border-radius:99px;overflow:hidden;margin:14px auto 0;max-width:420px;
+  }
+  .progresso span{display:block;height:100%;width:0;background:var(--ok);transition:width .6s ease;}
+  @media(max-width:520px){
+    header h1{font-size:1.15rem;}
+    .card{padding:14px;}
+    button{padding:10px 16px;font-size:.88rem;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Simulado — Análise Criminal Aplicada</h1>
+    <p>CFP / PMPR &bull; 25 questões objetivas &bull; Gabarito comentado ao final</p>
+  </header>
+
+  <div id="resultado">
+    <div class="nota" id="notaFinal">0/25</div>
+    <div class="pct" id="pctFinal">0% de acerto</div>
+    <div class="progresso"><span id="barraFinal"></span></div>
+    <div class="msg" id="mensagemFinal"></div>
+  </div>
+
+  <form id="quiz"></form>
+
+</div>
+
+<div class="barra">
+  <button id="enviar" type="button">Corrigir simulado</button>
+  <button id="refazer" type="button">Refazer</button>
+</div>
+
+<script>
+const questoes = [
+  /* ===================== BLOCO I — 15 QUESTÕES ===================== */
+  {
+    pergunta: "Na evolução histórica da mensuração da criminalidade na PMPR/SESP-PR, a implementação do Boletim de Ocorrência Unificado (BOU) e a criação do Centro de Análise, Planejamento e Estatística (CAPE) ocorreram em qual período?",
+    opcoes: [
+      "2000–2004 — Fundação e Regionalização (Diretriz Geral de Planejamento, SisCOP, Mapa do Crime, AISPs).",
+      "2005–2006 — Padronização e Centralização (BOU e CAPE).",
+      "2010–2014 — Descentralização e Geointeligência (CRPMs, BATEU, BI, CAPEGEO, SISGCOP).",
+      "2018–2026 — Governança por Resultados e IA (SUSP/PESPDS, GDO, Caderno de Indicadores 2026)."
+    ],
+    correta: 1,
+    explicacao: "O período de 2005–2006 é marcado pela Padronização e Centralização, com a implementação do BOU e a criação do CAPE."
+  },
+  {
+    pergunta: "O axioma GIGO (Garbage In, Garbage Out), aplicado ao preenchimento do BOU, significa que:",
+    opcoes: [
+      "Dados imprecisos geram diagnósticos distorcidos e emprego operacional ineficiente.",
+      "Todo dado registrado é automaticamente validado pelos sistemas de Business Intelligence.",
+      "Somente analistas estatísticos podem preencher o BOU.",
+      "O registro pode ser dispensado quando o fato for considerado de menor importância."
+    ],
+    correta: 0,
+    explicacao: "A fidedignidade do BOU rege-se pelo GIGO: dado impreciso = diagnóstico distorcido = emprego operacional ineficiente. Deixar de lavrar o BOU mascara a violência real (cifra oculta) e provoca retirada injustificada de viaturas."
+  },
+  {
+    pergunta: "Sobre o uso do PMPR-Mobile (NI nº 004/2024-PM/3), assinale a alternativa CORRETA:",
+    opcoes: [
+      "A abertura no local do fato é facultativa, podendo o BOU ser feito dias depois pela SESP Intranet.",
+      "A complementação via SESP Intranet é vedada para crimes com resultado morte, suicídio e achado de cadáver, que devem iniciar e finalizar no Mobile.",
+      "O envio das ocorrências às Delegacias deve ocorrer em até 30 dias.",
+      "A auditoria dos registros é anual e realizada exclusivamente pela Corregedoria."
+    ],
+    correta: 1,
+    explicacao: "A abertura no local é obrigatória. A complementação pela SESP Intranet é restrita a ocorrências complexas e expressamente vedada para morte, suicídio e achado de cadáver. Auditoria quinzenal pela P/3 e envio às Delegacias em até 48 horas."
+  },
+  {
+    pergunta: "Policial militar conduz à Delegacia um autor de TCIP. No preenchimento do BOU, a qualificação correta desse indivíduo é:",
+    opcoes: [
+      "Abordado.",
+      "Suspeito.",
+      "Autor.",
+      "Envolvido."
+    ],
+    correta: 2,
+    explicacao: "Autores de TCIP, adolescentes infratores e alvos de mandado judicial são qualificados como AUTOR — jamais 'Abordado'. Em crimes contra bens difusos (tráfico, porte de arma), usa-se 'Estado é a Vítima'."
+  },
+  {
+    pergunta: "Sobre o uso de algemas, conforme a Súmula Vinculante nº 11 do STF, é correto afirmar:",
+    opcoes: [
+      "O uso é livre, dispensando qualquer justificativa no BOU.",
+      "É cabível apenas em crimes hediondos.",
+      "É medida excepcional — resistência, fundado receio de fuga ou perigo à integridade física — com justificativa escrita no BOU.",
+      "A SV nº 11 trata do acesso do defensor aos autos, e não do uso de algemas."
+    ],
+    correta: 2,
+    explicacao: "A SV nº 11 trata do uso excepcional de algemas, com justificativa escrita. O acesso do defensor aos autos é objeto da SV nº 14 — não confundir."
+  },
+  {
+    pergunta: "Quanto ao porte de Cannabis para consumo pessoal até 40g (RE 635.659/STF), conforme o material estudado:",
+    opcoes: [
+      "Configura crime inafiançável, com prisão em flagrante obrigatória.",
+      "Trata-se de ilícito administrativo: exige apreensão, qualificação, Termo de Compromisso e nota formal padrão, desconsiderando o TCIP (mantido apenas para agendamento no JECRIM).",
+      "Não exige qualquer registro ou providência policial.",
+      "Deve ser registrado como tráfico de drogas, com o TCIP correspondente."
+    ],
+    correta: 1,
+    explicacao: "É ilícito administrativo. Exige apreensão, qualificação, Termo de Compromisso e inserção da nota formal padrão, desconsiderando o TCIP — que se mantém apenas para o agendamento no JECRIM."
+  },
+  {
+    pergunta: "Quanto à tipificação técnica (NI nº 001/2026-PM/3), assinale a alternativa CORRETA:",
+    opcoes: [
+      "A resistência passiva configura o crime de resistência (art. 329 do CP).",
+      "A desobediência (art. 330 do CP) exige violência ou ameaça contra o policial.",
+      "O desacato (art. 331 do CP) exige ofensa direta com propósito de menosprezar a função, devendo as palavras exatas ser transcritas entre aspas e o policial alvo identificado.",
+      "A recusa em assinar o TCIP configura crime de desobediência."
+    ],
+    correta: 2,
+    explicacao: "Resistência exige violência ou ameaça (a passiva não configura o crime); desobediência é a recusa voluntária a ordem legal, sem violência; e a recusa em assinar o TCIP não gera desobediência — apenas encaminhamento à DP."
+  },
+  {
+    pergunta: "Sobre o Policiamento em Pontos Quentes (PPQ), é correto afirmar:",
+    opcoes: [
+      "Cerca de 50% das ocorrências de uma cidade concentram-se em apenas 3% a 5% dos endereços, o que substitui o patrulhamento aleatório pela concentração cirúrgica em janelas críticas de espaço e tempo.",
+      "Cerca de 90% das ocorrências distribuem-se uniformemente por toda a cidade.",
+      "O PPQ defende o patrulhamento aleatório como a tática mais eficaz.",
+      "O PPQ aplica-se exclusivamente a crimes contra a vida."
+    ],
+    correta: 0,
+    explicacao: "A concentração de ~50% das ocorrências em 3% a 5% dos endereços fundamenta a substituição do patrulhamento aleatório pela concentração cirúrgica, elevando o risco percebido pelo infrator."
+  },
+  {
+    pergunta: "A Análise Tática caracteriza-se por:",
+    opcoes: [
+      "Longo prazo (mensal/anual), subsidiando reuniões de GDO e o Planejamento Estratégico.",
+      "Curto prazo (diário/semanal), identificando padrões emergentes, séries criminais e hot spots imediatos, subsidiando escalas de RPA, Cartões de Programa e Pontos-Base.",
+      "Perspectiva institucional, subsidiando alocação de efetivo, viaturas e planejamento orçamentário (PPA).",
+      "Estudo exclusivo de fatores socioambientais de longo prazo."
+    ],
+    correta: 1,
+    explicacao: "Análise Tática = curto prazo (diário/semanal) e hot spots imediatos; Estratégica = longo prazo (GDO, Caderno de Indicadores); Administrativa = perspectiva institucional (efetivo, viaturas, PPA)."
+  },
+  {
+    pergunta: "A diferença entre Padrão Criminal e Série Criminal (Boba, 2009) é que:",
+    opcoes: [
+      "O padrão exige prova pericial de autoria, enquanto a série dispensa qualquer evidência.",
+      "A série é a mudança sustentada de um indicador estatístico ao longo de meses ou anos.",
+      "O padrão é o agrupamento de dois ou mais crimes com características comuns, sem prova concreta de autoria única; a série exige evidências claras (testemunhais ou periciais) de que foram cometidos pelo mesmo indivíduo ou grupo.",
+      "Ambos são sinônimos de Tendência Criminal."
+    ],
+    correta: 2,
+    explicacao: "Padrão = características comuns (modus operandi, horário, alvo, proximidade) sem prova concreta de autoria única. Série = evidências claras do mesmo autor/grupo. Tendência = mudança sustentada do indicador ao longo do tempo."
+  },
+  {
+    pergunta: "No Triângulo do Crime Expandido (Clarke e Eck), o controlador externo que administra e mantém a ordem no espaço — como síndicos, donos de bares e gestores públicos — é denominado:",
+    opcoes: [
+      "Guardião (Guardian).",
+      "Manejador (Handler).",
+      "Gerente / Responsável (Manager).",
+      "Facilitador."
+    ],
+    correta: 2,
+    explicacao: "Manejador controla o ofensor (pais, professores); Guardião protege o alvo/vítima (PM, câmeras, iluminação); Gerente administra o local (síndicos, comerciantes, prefeitura)."
+  },
+  {
+    pergunta: "Segundo Shaw e McKay (1942), a Teoria da Desorganização Social resulta da soma de três fatores estruturais:",
+    opcoes: [
+      "Iluminação precária, entulho e bares irregulares.",
+      "Baixo status socioeconômico, heterogeneidade étnica/cultural e instabilidade residencial.",
+      "Ofensor motivado, alvo adequado e ausência de guardião.",
+      "Vigilância natural, controle de acessos e reforço territorial."
+    ],
+    correta: 1,
+    explicacao: "Os três fatores destroem o Controle Social Informal da vizinhança. Ação da PMPR: fortalecer CONSEGs e a polícia comunitária para recompor os laços locais."
+  },
+  {
+    pergunta: "O pilar do CPTED baseado na Teoria das Janelas Quebradas (Wilson e Kelling), segundo o qual locais limpos e conservados sinalizam vigilância e inibem a desordem, é:",
+    opcoes: [
+      "Vigilância Natural.",
+      "Controle Natural de Acessos.",
+      "Reforço Territorial.",
+      "Manutenção e Zelo do Espaço."
+    ],
+    correta: 3,
+    explicacao: "São 4 pilares do CPTED: Vigilância Natural, Controle Natural de Acessos, Reforço Territorial e Manutenção/Zelo do Espaço — este último ancorado nas Janelas Quebradas."
+  },
+  {
+    pergunta: "Conforme a Curva de Koper (1995), a janela ideal de permanência do Ponto-Base (parada da viatura) é:",
+    opcoes: [
+      "Menos de 10 minutos, pois a passagem rápida já gera dissuasão máxima.",
+      "De 11 a 15 minutos, com dissuasão residual de até 2 horas após a saída da viatura.",
+      "De 30 a 40 minutos, quando o ganho preventivo é máximo.",
+      "Acima de 60 minutos, independentemente da área."
+    ],
+    correta: 1,
+    explicacao: "Menos de 10 min = dissuasão fraca; 11 a 15 min = ponto ótimo (dissuasão residual de até 2h); acima de 20 min = rendimentos marginais decrescentes."
+  },
+  {
+    pergunta: "No método IARA, a fase considerada a mais crítica — em que se diagnosticam as causas estruturais do problema com auxílio do Triângulo do Crime — é a de:",
+    opcoes: [
+      "Identificação.",
+      "Análise.",
+      "Resposta.",
+      "Avaliação."
+    ],
+    correta: 1,
+    explicacao: "IARA = Identificação, Análise (fase mais crítica), Resposta e Avaliação. Se a resposta for ineficaz, retorna-se à Identificação ou à Análise."
+  },
+
+  /* ===================== BLOCO II — SIMULADO III (10 QUESTÕES) ===================== */
+  {
+    pergunta: "A Criminologia Ambiental fundamenta o policiamento moderno adotado pela Polícia Militar do Paraná (PMPR). Diferentemente das escolas criminológicas clássicas e positivistas centradas no indivíduo, o pressuposto central da Criminologia Ambiental consiste em:",
+    opcoes: [
+      "Analisar exclusivamente os fatores genéticos, psicológicos e hereditários que determinam a predisposição do infrator ao crime.",
+      "Deslocar o foco da motivação biológica ou psicológica do infrator para a oportunidade fornecida pelo ambiente imediato.",
+      "Substituir o policiamento ostensivo por medidas de ressocialização prisional como única forma de redução criminal.",
+      "Demonstrar que o crime ocorre de maneira estritamente aleatória e imprevisível no tempo e no espaço urbano."
+    ],
+    correta: 1,
+    explicacao: "A Criminologia Ambiental parte do pressuposto de que o crime não é aleatório e desloca o foco da motivação individual/biológica do criminoso para a oportunidade oferecida pelo ambiente físico e social imediato."
+  },
+  {
+    pergunta: "Formulada originalmente por Lawrence Cohen e Marcus Felson (1979), a Teoria das Atividades Rotineiras explica como as mudanças nos padrões cotidianos da sociedade geram oportunidades para o crime predatório. Segundo essa teoria, a ocorrência do delito exige a convergência simultânea, no mesmo tempo e espaço, de três elementos primários:",
+    opcoes: [
+      "Baixo status socioeconômico, heterogeneidade étnica e instabilidade residencial.",
+      "Ofensor motivado, alvo ou vítima adequado e ausência de guardião capaz.",
+      "Manejador negligente, gerente ausente e vigilância natural deficiente.",
+      "Densidade demográfica elevada, desordem física e cinismo moral comunitário."
+    ],
+    correta: 1,
+    explicacao: "Na Teoria das Atividades Rotineiras (Cohen & Felson, 1979), o crime predatório exige a convergência no mesmo tempo e espaço de três elementos: ofensor motivado, alvo/vítima adequado e ausência de guardião capaz."
+  },
+  {
+    pergunta: "Na evolução doutrinária sistematizada por Ronald V. Clarke e John E. Eck (2005, 2016), o modelo clássico evoluiu para o Triângulo do Crime Expandido (ou Triângulo de Análise do Problema), adicionando três \"Controladores\" na camada externa. Assinale a alternativa que associa corretamente cada vértice interno ao seu respectivo controlador externo:",
+    opcoes: [
+      "Ofensor Motivado é controlado pelo Guardião; Alvo Adequado é protegido pelo Gerente; Local é administrado pelo Manejador.",
+      "Ofensor Motivado é controlado pelo Manejador; Alvo Adequado é protegido pelo Guardião; Local é administrado pelo Gerente.",
+      "Ofensor Motivado é controlado pelo Gerente; Alvo Adequado é protegido pelo Manejador; Local é administrado pelo Guardião.",
+      "Ofensor Motivado é controlado pelo Vigilante; Alvo Adequado é protegido pelo Manejador; Local é administrado pelo Policial."
+    ],
+    correta: 1,
+    explicacao: "No Triângulo do Crime Expandido (Clarke & Eck, 2005, 2016), os controladores externos são: Manejador (controla o ofensor), Guardião (protege o alvo/vítima) e Gerente (administra e mantém a ordem no local)."
+  },
+  {
+    pergunta: "Durante a fase de Análise do Método IARA em um subsetor urbano com alta incidência de furtos em residências e comércios, uma equipe policial identificou três atores relevantes: (I) o síndico de um condomínio que instalou controle de portaria e iluminação nos corredores; (II) os pais e o mentor comunitário que acompanham um adolescente em medida socioeducativa; e (III) o vigilante patrimonial e a guarnição da RPA que monitoram os veículos estacionados na via. No Triângulo do Crime Expandido, esses atores desempenham, respectivamente, os papéis de:",
+    opcoes: [
+      "Gerente, Manejador e Guardião.",
+      "Guardião, Gerente e Manejador.",
+      "Manejador, Guardião e Gerente.",
+      "Gerente, Guardião e Manejador."
+    ],
+    correta: 0,
+    explicacao: "O síndico administra o espaço físico (Gerente); os pais e o mentor exercem influência sobre o infrator (Manejadores); e o vigilante e a guarnição da RPA protegem os bens e vítimas (Guardiões)."
+  },
+  {
+    pergunta: "Na Teoria das Atividades Rotineiras (Cohen e Felson, 1979), nem todo objeto ou pessoa possui o mesmo grau de atratividade para o delito. Segundo a doutrina apresentada na apostila da PMPR, o elemento \"Alvo ou Vítima Adequado\" caracteriza-se por reunir quatro atributos essenciais que despertam o interesse do ofensor motivado, quais sejam:",
+    opcoes: [
+      "Fragilidade estrutural, isolamento geográfico, ausência de registro e baixo custo.",
+      "Valor, visibilidade, acessibilidade e facilidade de transporte ou subtração.",
+      "Iluminação precária, baixa circulação de pedestres, vulnerabilidade emocional e rotina fixa.",
+      "Alta densidade, uso misto do solo, desvalorização comercial e ausência de vigilância."
+    ],
+    correta: 1,
+    explicacao: "Para Cohen e Felson (1979), um alvo ou vítima adequado reúne quatro atributos que atraem o ofensor: valor, visibilidade, acessibilidade e facilidade de transporte/subtração."
+  },
+  {
+    pergunta: "Ao pesquisar a cidade de Chicago ao longo de várias décadas, Clifford Shaw e Henry McKay (1942) formularam a Teoria da Desorganização Social ao constatarem que determinadas regiões mantinham altas taxas de criminalidade mesmo quando havia substituição completa dos grupos étnicos que ali residiam. Segundo os autores, a desorganização social instala-se quando três fatores estruturais destroem o controle social informal da comunidade:",
+    opcoes: [
+      "Baixo status socioeconômico, heterogeneidade étnica ou cultural e instabilidade residencial.",
+      "Ausência de policiamento ostensivo, impunidade penal e falta de iluminação pública.",
+      "Uso misto do solo urbano, degradação arquitetônica e alta densidade populacional.",
+      "Crescimento do comércio informal, desemprego estrutural e ausência de câmeras de monitoramento."
+    ],
+    correta: 0,
+    explicacao: "Shaw e McKay (1942) identificaram três fatores estruturais que geram a desorganização social e destroem o controle social informal: baixo status socioeconômico, heterogeneidade étnica/cultural e instabilidade residencial (alta rotatividade)."
+  },
+  {
+    pergunta: "A Teoria dos Lugares Desviantes, desenvolvida por Rodney Stark (1987), aprofunda a compreensão ecológica do crime ao deslocar a pergunta \"Quem é o criminoso?\" para \"Por que determinados lugares concentram o crime, independentemente das pessoas que moram lá?\". Na prática operacional da Rádio Patrulha (RPA) descrita na apostila, a aplicação dessa teoria exige que a equipe policial:",
+    opcoes: [
+      "Limite-se a atender ao chamado do 190, dispersar os frequentadores do local e prosseguir no patrulhamento ordinário.",
+      "Concentre as abordagens exclusivamente nos moradores recém-chegados ao bairro, por representarem o fator de rotatividade.",
+      "Detalhe no BOU as condições físicas degradadas e acione a Prefeitura via Método IARA para desmontar o ambiente facilitador.",
+      "Solicite o fechamento permanente de todas as vias públicas adjacentes para impedir o trânsito de pedestres na subárea."
+    ],
+    correta: 2,
+    explicacao: "Na Teoria dos Lugares Desviantes (Stark, 1987), a equipe policial supera o atendimento meramente reativo detalhando no BOU as falhas físicas (iluminação queimada, entulho, bares irregulares) para acionar a Prefeitura via Método IARA e desmontar o ambiente facilitador."
+  },
+  {
+    pergunta: "De acordo com a Teoria da Escolha Racional (Derek Cornish e Ronald V. Clarke), o infrator realiza uma avaliação intuitiva de custos, riscos e recompensas antes de cometer um delito. Para influenciar esse processo decisório, a Prevenção Situacional do Crime atua por meio de cinco eixos fundamentais. Assinale a alternativa que apresenta corretamente o eixo correspondente à implantação de sinalização clara, campanhas educativas e repressão imediata a pequenas incivilidades:",
+    opcoes: [
+      "Aumentar o esforço percebido.",
+      "Reduzir as recompensas esperadas.",
+      "Reduzir provocações e frustrações.",
+      "Remover escusas permissivas."
+    ],
+    correta: 3,
+    explicacao: "Entre os cinco eixos da Prevenção Situacional (Cornish & Clarke), a fixação de regras claras, sinalização visível, campanhas educativas e repressão a pequenas incivilidades integram o eixo Remover Escusas Permissivas."
+  },
+  {
+    pergunta: "A metodologia CPTED (Crime Prevention Through Environmental Design), conceituada por C. Ray Jeffery e ampliada por Tim Crowe, sustenta que o desenho adequado do ambiente urbano reduz a vitimização e o medo do crime por meio de quatro pilares operacionais. O quarto pilar, denominado \"Manutenção e Zelo do Espaço\", fundamenta-se diretamente na:",
+    opcoes: [
+      "Teoria das Janelas Quebradas (Wilson e Kelling), segundo a qual locais limpos e conservados sinalizam vigilância e inibem a desordem.",
+      "Teoria da Escolha Racional (Cornish e Clarke), focada exclusivamente na instalação de rastreadores e bloqueadores eletrônicos.",
+      "Teoria da Desorganização Social (Shaw e McKay), centrada na heterogeneidade cultural de bairros periféricos.",
+      "Curva de Dosagem Tática de Koper (1995), que estabelece a janela ideal de 11 a 15 minutos para estacionamento de viaturas."
+    ],
+    correta: 0,
+    explicacao: "O quarto pilar do CPTED (Manutenção e Zelo do Espaço) fundamenta-se na Teoria das Janelas Quebradas (Wilson & Kelling), demonstrando que espaços limpos e conservados transmitem vigilância e desencorajam o crime."
+  },
+  {
+    pergunta: "Analise a seguinte situação hipotética ocorrida em um terminal urbano do Paraná: a Companhia da PMPR identificou recorrência de furtos de bicicletas e celulares nas plataformas de embarque. Para solucionar o problema, foram adotadas três medidas integradas: (1) instalação de bicicletários fechados com travas de segurança e gradis que canalizam o fluxo de passageiros por um único acesso monitorado; (2) orientação aos usuários para registrarem o número de série dos aparelhos e bloquearem remotamente os celulares em caso de subtração; e (3) parceria com a gestão do terminal para reparar vidros quebrados e apagar pichações diariamente. Essas três intervenções exemplificam, respectivamente:",
+    opcoes: [
+      "Vigilância Natural (CPTED), Remoção de Escusas Permissivas (Escolha Racional) e Reforço Territorial (CPTED).",
+      "Controle Natural de Acessos (CPTED), Redução das Recompensas Esperadas (Escolha Racional) e Manutenção do Espaço (CPTED).",
+      "Reforço Territorial (CPTED), Aumento dos Riscos Percebidos (Escolha Racional) e Controle Natural de Acessos (CPTED).",
+      "Manutenção do Espaço (CPTED), Redução de Provocações (Escolha Racional) e Vigilância Natural (CPTED)."
+    ],
+    correta: 1,
+    explicacao: "(1) Canalizar fluxos por acessos monitorados = Controle Natural de Acessos (CPTED); (2) registro de série e bloqueio de celulares para diminuir o valor da res furtiva = Redução das Recompensas Esperadas (Escolha Racional); (3) reparo de vidros e limpeza diária de pichações = Manutenção e Zelo do Espaço (CPTED)."
+  }
+];
+
+const form = document.getElementById('quiz');
+const btnEnviar = document.getElementById('enviar');
+const btnRefazer = document.getElementById('refazer');
+const divResultado = document.getElementById('resultado');
+let corrigido = false;
+
+function montarSimulado(){
+  form.innerHTML = '';
+  questoes.forEach((q, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'card' + i;
+
+    const p = document.createElement('p');
+    p.className = 'enunciado';
+    p.innerHTML = '<span class="num">' + (i + 1) + '</span>' + q.pergunta;
+    card.appendChild(p);
+
+    const box = document.createElement('div');
+    box.className = 'opcoes';
+
+    q.opcoes.forEach((op, j) => {
+      const label = document.createElement('label');
+      label.className = 'opcao';
+      label.id = 'op' + i + '-' + j;
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'q' + i;
+      input.value = j;
+
+      const letra = document.createElement('span');
+      letra.className = 'letra';
+      letra.textContent = 'ABCD'[j] + ')';
+
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = op;
+
+      label.appendChild(input);
+      label.appendChild(letra);
+      label.appendChild(txt);
+      box.appendChild(label);
+    });
+
+    card.appendChild(box);
+
+    const fb = document.createElement('div');
+    fb.className = 'feedback';
+    fb.id = 'fb' + i;
+    card.appendChild(fb);
+
+    form.appendChild(card);
+  });
+}
+
+function corrigir(){
+  if (corrigido) return;
+  corrigido = true;
+
+  let acertos = 0;
+
+  questoes.forEach((q, i) => {
+    const marcado = document.querySelector('input[name="q' + i + '"]:checked');
+    const card = document.getElementById('card' + i);
+    const fb = document.getElementById('fb' + i);
+    const letraCorreta = 'ABCD'[q.correta];
+
+    // Marca visualmente a alternativa correta
+    document.getElementById('op' + i + '-' + q.correta).classList.add('correta');
+
+    if (!marcado) {
+      card.classList.add('branco');
+      fb.className = 'feedback branco show';
+      fb.innerHTML = '⚠ <strong>Não respondida.</strong> Resposta correta: <strong>' +
+        letraCorreta + '</strong>. ' + q.explicacao;
+    } else {
+      const escolhida = parseInt(marcado.value, 10);
+      if (escolhida === q.correta) {
+        acertos++;
+        card.classList.add('acertou');
+        fb.className = 'feedback ok show';
+        fb.innerHTML = '✔ <strong>Correto!</strong> ' + q.explicacao;
+      } else {
+        document.getElementById('op' + i + '-' + escolhida).classList.add('errada');
+        card.classList.add('errou');
+        fb.className = 'feedback erro show';
+        fb.innerHTML = '✘ <strong>Incorreto.</strong> Resposta correta: <strong>' +
+          letraCorreta + '</strong>. ' + q.explicacao;
+      }
+    }
+
+    // Bloqueia alterações após a correção
+    document.querySelectorAll('input[name="q' + i + '"]').forEach(inp => inp.disabled = true);
+  });
+
+  const total = questoes.length;
+  const pct = Math.round((acertos / total) * 100);
+
+  document.getElementById('notaFinal').textContent = acertos + '/' + total;
+  document.getElementById('pctFinal').textContent = pct + '% de acerto';
+
+  const barra = document.getElementById('barraFinal');
+  barra.style.width = pct + '%';
+  barra.style.background = pct >= 70 ? 'var(--ok)' : (pct >= 50 ? '#d9a400' : 'var(--erro)');
+
+  let msg = '';
+  if (pct === 100) msg = '🏆 Excelente! Domínio completo do conteúdo.';
+  else if (pct >= 80) msg = '🎯 Muito bom! Revise apenas os pontos assinalados em vermelho.';
+  else if (pct >= 60) msg = '👍 Bom desempenho. Reforce o estudo das questões erradas.';
+  else if (pct >= 40) msg = '📚 Atenção: revise o material, sobretudo BOU, teorias e método IARA.';
+  else msg = '🔁 Releia o guia de estudo e refaça o simulado.';
+
+  document.getElementById('mensagemFinal').textContent = msg;
+  divResultado.classList.add('show');
+  divResultado.scrollIntoView({behavior: 'smooth', block: 'start'});
+
+  btnEnviar.disabled = true;
+}
+
+function refazer(){
+  corrigido = false;
+  btnEnviar.disabled = false;
+  divResultado.classList.remove('show');
+  montarSimulado();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+btnEnviar.addEventListener('click', corrigir);
+btnRefazer.addEventListener('click', refazer);
+
+montarSimulado();
+</script>
+</body>
+</html>
